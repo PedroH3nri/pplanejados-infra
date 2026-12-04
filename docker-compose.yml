@@ -1,0 +1,62 @@
+# Stack da VPS (imagens publicadas por pplanejados-back, -front-app e -front-site): Nginx (único exposto) -> site, app (Vue) e api (FastAPI) -> PostgreSQL (rede interna).
+services:
+  nginx:
+    image: nginx:1.31-alpine
+    ports: ["80:80", "443:443"]
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:?defina SITE_DOMAIN}
+      APP_DOMAIN: ${APP_DOMAIN:?defina APP_DOMAIN}
+      NGINX_ENVSUBST_FILTER: "^(SITE|APP)_DOMAIN$"
+    volumes:
+      - ./nginx/templates:/etc/nginx/templates:ro
+      - ./nginx/seguranca.inc:/etc/nginx/conf.d/seguranca.inc:ro
+      - ./nginx/proxy.inc:/etc/nginx/conf.d/proxy.inc:ro
+      - ./nginx/certs:/etc/nginx/certs:ro
+    depends_on: [api, app, site]
+    restart: unless-stopped
+    networks: [edge]
+
+  app:
+    image: ghcr.io/pedroh3nri/pplanejados-front-app:${APP_TAG:?defina APP_TAG}
+    restart: unless-stopped
+    networks: [edge]
+
+  site:
+    image: ghcr.io/pedroh3nri/pplanejados-front-site:${SITE_TAG:?defina SITE_TAG}
+    restart: unless-stopped
+    networks: [edge]
+
+  api:
+    image: ghcr.io/pedroh3nri/pplanejados-back:${BACK_TAG:?defina BACK_TAG}
+    env_file: ./api.env
+    depends_on:
+      db: { condition: service_healthy }
+    restart: unless-stopped
+    networks: [edge, data]
+
+  db:
+    image: postgres:19-alpine
+    environment:
+      POSTGRES_DB: pplanejados
+      POSTGRES_USER: pplanejados
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pplanejados -d pplanejados"]
+      interval: 10s
+      retries: 5
+    restart: unless-stopped
+    networks: [data]
+
+secrets:
+  db_password:
+    file: ./secrets/db_password.txt
+
+volumes:
+  pgdata:
+
+networks:
+  edge:
+  data:
+    internal: true

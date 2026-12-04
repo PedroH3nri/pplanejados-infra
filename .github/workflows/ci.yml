@@ -1,0 +1,60 @@
+# CI: obrigatório para entrar em develop e main.
+name: CI
+
+on:
+  pull_request:
+    branches: [pre-develop, develop, main]
+  push:
+    branches: [pre-develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  branch-flow:
+    name: Fluxo de branches
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validar origem do PR
+        env:
+          BASE: ${{ github.base_ref }}
+          HEAD: ${{ github.head_ref }}
+        run: |
+          # develop só recebe de pre-develop; main só recebe de develop (ou hotfix/*).
+          if [ "$BASE" = "develop" ] && [ "$HEAD" != "pre-develop" ]; then
+            echo "::error::develop só aceita PR vindo de pre-develop (veio de $HEAD)"; exit 1
+          fi
+          if [ "$BASE" = "main" ] && [ "$HEAD" != "develop" ] && [ "${HEAD#hotfix/}" = "$HEAD" ]; then
+            echo "::error::main só aceita PR vindo de develop ou hotfix/* (veio de $HEAD)"; exit 1
+          fi
+          echo "Fluxo ok: $HEAD -> $BASE"
+
+  compose:
+    name: Validar Compose e Nginx
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: docker compose config
+        run: |
+          mkdir -p secrets && echo dummy > secrets/db_password.txt
+          cp .env.example .env && cp api.env.example api.env
+          docker compose config -q
+      - name: nginx -t
+        run: |
+          mkdir -p nginx/certs
+          openssl req -x509 -nodes -newkey rsa:2048 -days 1 -subj /CN=ci \
+            -keyout nginx/certs/privkey.pem -out nginx/certs/fullchain.pem
+          docker run --rm --add-host api:127.0.0.1 --add-host app:127.0.0.1 --add-host site:127.0.0.1 \
+            -e SITE_DOMAIN=site.ci -e APP_DOMAIN=app.ci -e 'NGINX_ENVSUBST_FILTER=^(SITE|APP)_DOMAIN$' \
+            -v "$PWD/nginx/templates:/etc/nginx/templates:ro" \
+            -v "$PWD/nginx/seguranca.inc:/etc/nginx/conf.d/seguranca.inc:ro" \
+            -v "$PWD/nginx/proxy.inc:/etc/nginx/conf.d/proxy.inc:ro" \
+            -v "$PWD/nginx/certs:/etc/nginx/certs:ro" nginx:1.31-alpine \
+            sh -c '/docker-entrypoint.d/20-envsubst-on-templates.sh && nginx -t'
