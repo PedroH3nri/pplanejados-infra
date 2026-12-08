@@ -1,4 +1,6 @@
 # Dependabot: PRs semanais contra pre-develop, que seguem o fluxo normal até main.
+# cooldown: espera 7 dias após cada versão nova antes de sugerir (protege contra pacote malicioso recém-publicado).
+# Alertas de vulnerabilidade não esperam o cooldown.
 version: 2
 updates:
   - package-ecosystem: docker-compose
@@ -7,6 +9,8 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    cooldown:
+      default-days: 7
     labels: [dependencies]
 
   - package-ecosystem: github-actions
@@ -15,4 +19,6 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    cooldown:
+      default-days: 7
     labels: [dependencies]
