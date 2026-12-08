@@ -29,10 +29,22 @@ services:
   api:
     image: ghcr.io/pedroh3nri/pplanejados-back:${BACK_TAG:?defina BACK_TAG}
     env_file: ./api.env
+    volumes: [arquivos:/app/arquivos]
     depends_on:
       db: { condition: service_healthy }
+      migrar: { condition: service_completed_successfully }
     restart: unless-stopped
     networks: [edge, data]
+
+  # Aplica as migrações do banco antes da API subir (roda e termina a cada deploy).
+  migrar:
+    image: ghcr.io/pedroh3nri/pplanejados-back:${BACK_TAG:?defina BACK_TAG}
+    env_file: ./api.env
+    command: ["/app/.venv/bin/alembic", "upgrade", "head"]
+    depends_on:
+      db: { condition: service_healthy }
+    restart: "no"
+    networks: [data]
 
   db:
     image: postgres:19-alpine
@@ -55,6 +67,7 @@ secrets:
 
 volumes:
   pgdata:
+  arquivos:
 
 networks:
   edge:
