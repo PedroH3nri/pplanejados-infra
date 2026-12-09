@@ -20,3 +20,17 @@ Primeiro acesso (uma vez por ambiente): crie o gerente e depois apague `PPLANEJA
 ```bash
 docker compose run --rm api /app/.venv/bin/python -m app.cli criar-gerente --email voce@empresa.com.br --nome "Seu Nome"
 ```
+
+## Ambiente local
+
+Clone `pplanejados-back`, `pplanejados-front-app` e `pplanejados-front-site` na mesma pasta deste repositório e use `scripts/local.sh` (Docker com Compose v2). Nada daqui serve para servidor: senhas e segredo são de desenvolvimento e as portas ficam presas a `127.0.0.1`.
+
+| Comando | O que faz |
+|---|---|
+| `scripts/local.sh banco` | Só o Postgres em `127.0.0.1:5432`. A API roda com `uv run uvicorn app.main:app --reload` e o app com `npm run dev` (o Vite manda `/api` para a API). |
+| `scripts/local.sh ensaio` | Gera as imagens a partir das pastas vizinhas e sobe tudo como em produção, em HTTP: site em <http://localhost:8081>, app em <http://localhost:8082>. As migrações rodam sozinhas. |
+| `scripts/local.sh gerente` | Cria `gerente@exemplo.com.br` e mostra a senha (ou use `GERENTE_SENHA=...`). |
+| `GERENTE_SENHA=... scripts/local.sh fumaca` | Confere API, app, site, leitura da API pública, POST recusado no site (405), rota interna sem login (401) e login. |
+| `scripts/local.sh parar` / `apagar` | Para tudo; `apagar` também apaga banco e arquivos locais. |
+
+O Nginx local (`nginx/dev/default.conf`) tem as mesmas rotas e cabeçalhos do de produção, menos HTTPS e HSTS.
