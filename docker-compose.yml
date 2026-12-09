@@ -29,6 +29,10 @@ services:
   api:
     image: ghcr.io/pedroh3nri/pplanejados-back:${BACK_TAG:?defina BACK_TAG}
     env_file: ./api.env
+    environment:
+      # Chave da API do Claude (geração do ambiente com IA). Arquivo vazio = IA desligada.
+      PPLANEJADOS_IA_CHAVE_ARQUIVO: /run/secrets/ia_chave
+    secrets: [ia_chave]
     volumes: [arquivos:/app/arquivos]
     depends_on:
       db: { condition: service_healthy }
@@ -64,6 +68,8 @@ services:
 secrets:
   db_password:
     file: ./secrets/db_password.txt
+  ia_chave:
+    file: ./secrets/ia_chave.txt
 
 volumes:
   pgdata:

@@ -12,8 +12,18 @@ Regras do projeto em [`CLAUDE.md`](CLAUDE.md).
 ```bash
 cp .env.example .env && cp api.env.example api.env   # preencha os valores e os domínios
 mkdir -p secrets && openssl rand -base64 32 > secrets/db_password.txt
+touch secrets/ia_chave.txt && sudo chown 10001 secrets/ia_chave.txt && chmod 400 secrets/ia_chave.txt   # vazio = IA desligada; 10001 = usuário da API no contêiner
 docker compose up -d   # o serviço migrar aplica as migrações antes da API subir
 ```
+
+Geração do ambiente com IA: crie uma chave no Claude Console (organização com os créditos de API) e grave só no servidor, sem passar por chat, git ou histórico do shell:
+
+```bash
+read -rs CHAVE && printf '%s' "$CHAVE" | sudo tee secrets/ia_chave.txt > /dev/null && unset CHAVE
+docker compose up -d api
+```
+
+Modelo e limite por usuário por dia mudam no `api.env` (`PPLANEJADOS_IA_MODELO`, padrão `claude-sonnet-5-5`; `PPLANEJADOS_IA_LIMITE_DIA`, padrão 30).
 
 Primeiro acesso (uma vez por ambiente): crie o gerente e depois apague `PPLANEJADOS_GERENTE_SENHA` do `api.env`.
 
