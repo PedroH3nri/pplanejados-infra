@@ -5,6 +5,7 @@
 #   scripts/local.sh banco     sobe só o Postgres em 127.0.0.1:5432 (API com uv e fronts com npm)
 #   scripts/local.sh ensaio    gera as imagens locais e sobe tudo como em produção, em HTTP
 #   scripts/local.sh gerente   cria o gerente de teste (gerente@exemplo.com.br)
+#   scripts/local.sh exemplo   semeia dados fictícios (equipe, clientes e funil) pela API; pede GERENTE_SENHA
 #   scripts/local.sh fumaca    confere se site, app e API respondem e se as regras do Nginx valem
 #   scripts/local.sh parar     para tudo e mantém os dados
 #   scripts/local.sh apagar    para tudo e apaga banco e arquivos locais
@@ -64,6 +65,7 @@ fumaca() {
   FALHAS=0
   conferir 200 "API viva (/health)"                    "$APP/api/health"
   conferir 200 "app abre"                              "$APP/"
+  conferir 200 "link direto para tela do app"          "$APP/negociacoes"
   conferir 200 "site abre"                             "$SITE/"
   conferir 200 "site lê o portfólio publicado"         "$SITE/api/publico/portfolio"
   conferir 200 "site lê as avaliações aprovadas"       "$SITE/api/publico/avaliacoes"
@@ -84,8 +86,9 @@ case "${1:-}" in
   banco) banco ;;
   ensaio) ensaio ;;
   gerente) gerente ;;
+  exemplo) python3 scripts/exemplo.py ;;
   fumaca) fumaca ;;
   parar) "${COMPOSE[@]}" --profile completo down ;;
   apagar) "${COMPOSE[@]}" --profile completo down --volumes ;;
-  *) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+  *) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac
