@@ -46,6 +46,7 @@ jobs:
           mkdir -p secrets && echo dummy > secrets/db_password.txt
           cp .env.example .env && cp api.env.example api.env
           docker compose config -q
+          docker compose -f docker-compose.dev.yml --profile completo config -q
       - name: nginx -t
         run: |
           mkdir -p nginx/certs
@@ -58,3 +59,8 @@ jobs:
             -v "$PWD/nginx/proxy.inc:/etc/nginx/conf.d/proxy.inc:ro" \
             -v "$PWD/nginx/certs:/etc/nginx/certs:ro" nginx:1.31-alpine \
             sh -c '/docker-entrypoint.d/20-envsubst-on-templates.sh && nginx -t'
+      - name: nginx -t (ambiente local)
+        run: |
+          docker run --rm --add-host api:127.0.0.1 --add-host app:127.0.0.1 --add-host site:127.0.0.1 \
+            -v "$PWD/nginx/dev/default.conf:/etc/nginx/conf.d/default.conf:ro" \
+            -v "$PWD/nginx/proxy.inc:/etc/nginx/conf.d/proxy.inc:ro" nginx:1.31-alpine nginx -t

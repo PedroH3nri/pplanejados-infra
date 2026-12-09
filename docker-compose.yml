@@ -53,7 +53,7 @@ services:
       POSTGRES_USER: pplanejados
       POSTGRES_PASSWORD_FILE: /run/secrets/db_password
     secrets: [db_password]
-    volumes: [pgdata:/var/lib/postgresql/data]
+    volumes: [pgdata:/var/lib/postgresql]  # Postgres 18+ guarda os dados numa subpasta de /var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U pplanejados -d pplanejados"]
       interval: 10s
