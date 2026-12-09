@@ -2,7 +2,7 @@
 # Ambiente local do PPlanejados (só para desenvolvimento; senhas e segredo aqui não valem para servidor).
 # Os repositórios pplanejados-back, -front-app e -front-site precisam estar clonados ao lado deste.
 #
-#   scripts/local.sh banco     sobe só o Postgres em 127.0.0.1:5432 (API com uv e fronts com npm)
+#   scripts/local.sh banco     sobe só o Postgres em 127.0.0.1:5432 (DEV_DB_PORTA troca a porta)
 #   scripts/local.sh ensaio    gera as imagens locais e sobe tudo como em produção, em HTTP
 #   scripts/local.sh gerente   cria o gerente de teste (gerente@exemplo.com.br)
 #   scripts/local.sh exemplo   semeia dados fictícios (equipe, clientes e funil) pela API; pede GERENTE_SENHA
@@ -26,7 +26,7 @@ conferir_repos() {
 
 banco() {
   "${COMPOSE[@]}" up -d --wait db
-  echo "Postgres em 127.0.0.1:5432 (usuário, senha e banco: pplanejados)."
+  echo "Postgres em 127.0.0.1:${DEV_DB_PORTA:-5432} (usuário, senha e banco: pplanejados)."
   echo "API: cd ../pplanejados-back && uv run alembic upgrade head && uv run uvicorn app.main:app --reload"
   echo "App: cd ../pplanejados-front-app && npm run dev   (o Vite manda /api para a API local)"
 }

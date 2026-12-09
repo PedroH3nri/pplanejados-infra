@@ -34,4 +34,6 @@ Clone `pplanejados-back`, `pplanejados-front-app` e `pplanejados-front-site` na 
 | `GERENTE_SENHA=... scripts/local.sh fumaca` | Confere API, app (inclusive link direto para uma tela), site, leitura da API pública, POST recusado no site (405), rota interna sem login (401) e login. |
 | `scripts/local.sh parar` / `apagar` | Para tudo; `apagar` também apaga banco e arquivos locais. |
 
+Já tem outro Postgres na 5432? Use `export DEV_DB_PORTA=5433` antes dos comandos (no modo `banco`, aponte a API com `PPLANEJADOS_DATABASE_URL=postgresql+psycopg://pplanejados:pplanejados@localhost:5433/pplanejados`). Ou use o seu próprio Postgres: crie o usuário e o banco `pplanejados` (senha `pplanejados`) nele e pule o `banco`.
+
 O Nginx local (`nginx/dev/default.conf`) tem as mesmas rotas e cabeçalhos do de produção, menos HTTPS e HSTS.
