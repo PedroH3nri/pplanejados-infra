@@ -13,6 +13,7 @@ Regras do projeto em [`CLAUDE.md`](CLAUDE.md).
 cp .env.example .env && cp api.env.example api.env   # preencha os valores e os domínios
 mkdir -p secrets && openssl rand -base64 32 > secrets/db_password.txt
 touch secrets/ia_chave.txt && sudo chown 10001 secrets/ia_chave.txt && chmod 400 secrets/ia_chave.txt   # vazio = IA desligada; 10001 = usuário da API no contêiner
+scripts/cifra-chave.sh   # uma vez: chave mestra que cifra a chave da IA cadastrada nos Ajustes
 docker compose up -d   # o serviço migrar aplica as migrações antes da API subir
 ```
 
@@ -24,6 +25,8 @@ docker compose up -d api
 ```
 
 Modelo e limite por usuário por dia mudam no `api.env` (`PPLANEJADOS_IA_MODELO`, padrão `claude-sonnet-5-5`; `PPLANEJADOS_IA_LIMITE_DIA`, padrão 30).
+
+O gerente também pode cadastrar, trocar e remover a chave, o modelo e o limite em **Ajustes › Inteligência artificial**, sem abrir o servidor; o que estiver lá passa na frente do `ia_chave.txt` e do `api.env`. A chave fica cifrada no banco com a chave mestra de `secrets/cifra_chave.txt` (gerada por `scripts/cifra-chave.sh`, que nunca sobrescreve uma existente). Guarde uma cópia dessa chave mestra fora da VPS: sem ela, o backup do banco não abre a chave da IA e é preciso cadastrar de novo. Remover a chave nos Ajustes não a revoga na Anthropic: revogue também no Console.
 
 Primeiro acesso (uma vez por ambiente): crie o gerente e depois apague `PPLANEJADOS_GERENTE_SENHA` do `api.env`.
 
