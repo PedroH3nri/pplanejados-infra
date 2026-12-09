@@ -25,7 +25,7 @@ services:
       POSTGRES_DB: pplanejados
       POSTGRES_USER: pplanejados
       POSTGRES_PASSWORD: pplanejados
-    ports: ["127.0.0.1:5432:5432"]
+    ports: ["127.0.0.1:${DEV_DB_PORTA:-5432}:5432"]  # troque se já houver outro Postgres na 5432
     volumes: [pgdata:/var/lib/postgresql]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U pplanejados -d pplanejados"]
@@ -45,6 +45,11 @@ services:
     depends_on:
       db: { condition: service_healthy }
       migrar: { condition: service_completed_successfully }
+    # Para o "up --wait" do scripts/local.sh só voltar quando a API já responde.
+    healthcheck:
+      test: ["CMD", "/app/.venv/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 2s
+      retries: 30
 
   app:
     build: ../pplanejados-front-app
@@ -62,7 +67,10 @@ services:
     volumes:
       - ./nginx/dev/default.conf:/etc/nginx/conf.d/default.conf:ro
       - ./nginx/proxy.inc:/etc/nginx/conf.d/proxy.inc:ro
-    depends_on: [api, app, site]
+    depends_on:
+      api: { condition: service_healthy }
+      app: { condition: service_started }
+      site: { condition: service_started }
 
 volumes:
   pgdata:
