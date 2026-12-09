@@ -4,12 +4,11 @@ Uso: GERENTE_SENHA=... python3 scripts/exemplo.py   (só Python padrão, sem dep
 Recusa rodar fora de localhost e não repete se já houver clientes. Nomes e telefones são inventados.
 """
 
+import http.client
 import json
 import os
 import sys
-import urllib.error
 import urllib.parse
-import urllib.request
 
 API = os.environ.get("EXEMPLO_API", "http://localhost:8082/api")
 EMAIL = os.environ.get("GERENTE_EMAIL", "gerente@exemplo.com.br")
@@ -72,17 +71,20 @@ CLIENTES = [
 
 
 def chamar(metodo: str, caminho: str, corpo: dict | None = None, token: str | None = None):
-    """Faz uma chamada JSON à API e devolve a resposta já lida."""
-    dados = json.dumps(corpo).encode() if corpo is not None else None
-    pedido = urllib.request.Request(API + caminho, data=dados, method=metodo)  # noqa: S310
-    pedido.add_header("Content-Type", "application/json")
+    """Faz uma chamada JSON à API local (só HTTP em localhost) e devolve a resposta já lida."""
+    alvo = urllib.parse.urlparse(API)
+    cabecalhos = {"Content-Type": "application/json"}
     if token:
-        pedido.add_header("Authorization", f"Bearer {token}")
-    try:
-        with urllib.request.urlopen(pedido, timeout=15) as resposta:  # noqa: S310 (só localhost)
-            return json.loads(resposta.read() or b"null")
-    except urllib.error.HTTPError as erro:
-        sys.exit(f"{metodo} {caminho} falhou ({erro.code}): {erro.read().decode()[:300]}")
+        cabecalhos["Authorization"] = f"Bearer {token}"
+    conexao = http.client.HTTPConnection(alvo.hostname, alvo.port or 80, timeout=15)
+    dados = json.dumps(corpo) if corpo is not None else None
+    conexao.request(metodo, alvo.path + caminho, body=dados, headers=cabecalhos)
+    resposta = conexao.getresponse()
+    conteudo = resposta.read()
+    conexao.close()
+    if resposta.status >= 400:
+        sys.exit(f"{metodo} {caminho} falhou ({resposta.status}): {conteudo.decode()[:300]}")
+    return json.loads(conteudo or b"null")
 
 
 def entrar() -> str:
