@@ -15,6 +15,8 @@ x-api: &api
     PPLANEJADOS_CORS_ORIGINS: '["http://localhost:8082"]'
     PPLANEJADOS_APP_URL: http://localhost:8082
     PPLANEJADOS_JWT_SECRET: ${DEV_JWT_SECRET:-segredo-so-de-desenvolvimento-local-0000000000}
+    # Chave mestra só de desenvolvimento (32 bytes em base64); a da VPS vem de secrets/cifra_chave.txt.
+    PPLANEJADOS_CIFRA_CHAVE: ${DEV_CIFRA_CHAVE:-ZGVzZW52b2x2aW1lbnRvLWxvY2FsLTAwMDAwMDAwMDA=}
   depends_on:
     db: { condition: service_healthy }
 
